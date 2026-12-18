@@ -1,0 +1,35 @@
+# CLAUDE.md
+
+RMK firmware (embedded Rust, `no_std`) for the Cantor split keyboard. See `README.md`
+for the layout, layers and the full build/flash steps.
+
+## Hardware
+
+- Two STM32F401CC Blackpills (256K flash, 64K RAM), target `thumbv7em-none-eabihf`.
+- `src/central.rs`: left half, USB side. `src/peripheral.rs`: right half, sends keys
+  over USART1 (PB6/PB7). `src/keymap.rs`: layers. `src/board.rs`: shared pin setup.
+
+## Flash layout (important)
+
+- Sector 0 (0x08000000): vector table only.
+- Sectors 1–2 (0x08004000–0x0800BFFF): RMK storage (`STORAGE_*` in `central.rs`).
+- Code starts at 0x0800C000 (`_stext` in `memory.x`).
+- Keep `memory.x` and `STORAGE_*` in sync when changing this.
+
+## Build and check
+
+```shell
+cargo build --release
+cargo fmt --check
+cargo clippy --release
+cargo size --release --bin central -- -A   # code + rodata must fit in 256K
+```
+
+There are no host tests (`test = false` on both bins).
+
+## Flashing
+
+- Ask the user before flashing; they must put the board in DFU mode first.
+- Flash the split files (`<half>-vt.bin` and `<half>-app.bin`), never the full `.bin`:
+  its zero-filled gap would wipe the storage sectors. Steps are in `README.md`.
+- `.bin` files are gitignored build outputs; rebuild them, don't trust old ones.

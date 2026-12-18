@@ -37,18 +37,30 @@ rustup target add thumbv7em-none-eabihf
 cargo install flip-link cargo-binutils
 rustup component add llvm-tools
 
-cargo objcopy --release --bin central -- -O binary central.bin
-cargo objcopy --release --bin peripheral -- -O binary peripheral.bin
+for half in central peripheral; do
+  cargo objcopy --release --bin $half -- -O binary $half.bin
+  # Split at the storage gap (see "Flash layout"): vector table + code from 0x0800C000
+  head -c 404 $half.bin > $half-vt.bin
+  tail -c +$((0xC000 + 1)) $half.bin > $half-app.bin
+done
 ```
+
+The full `.bin` must be well below 256K (~170K for `central`). A multi-MB file is
+stale or broken; dfu-util then reports "last page not written".
 
 ## Flash (DFU)
 
-Hold BOOT, tap RESET, release BOOT, then:
+Hold BOOT, tap RESET, release BOOT (`dfu-util -l` should list `0483:df11`), then
+flash one half at a time, with the TRRS cable unplugged:
 
 ```shell
-dfu-util -a 0 --dfuse-address 0x08000000:leave -D central.bin     # left half
-dfu-util -a 0 --dfuse-address 0x08000000:leave -D peripheral.bin  # right half
+half=central   # left half; use "peripheral" for the right half
+dfu-util -a 0 --dfuse-address 0x08000000 -D $half-vt.bin
+dfu-util -a 0 --dfuse-address 0x0800C000:leave -D $half-app.bin
 ```
+
+Don't flash the full `$half.bin`: its zero-filled gap would overwrite the
+storage sectors and wipe the saved settings.
 
 ## Flash layout
 
