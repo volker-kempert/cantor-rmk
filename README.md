@@ -8,6 +8,8 @@ split keyboard: two STM32F401CC Blackpills, one GPIO per key, halves linked by U
 Port of the German QWERTZ layout from `cantor-firmware-keyberon` (branch `mac-mode`),
 with a Mac mode built from separate layers.
 
+![Cantor keymap](keymap_img/cantor.svg)
+
 ## Layers
 
 | Layer | PC | Mac |
@@ -29,6 +31,22 @@ Mac mode differences:
 - Pos1/End send Cmd+Left/Right.
 - Num layer pinky bottom keys (hold) open the tiling layer: arrows send
   Ctrl+Option+Cmd+arrow.
+
+## Keymap image
+
+`keymap_img/cantor.svg` is drawn from `src/keymap.rs` with
+[keymap-drawer](https://github.com/caksoylar/keymap-drawer). A small Rust tool in
+`keymap_img/` (standard library only, runs on the host) writes the keymap-drawer
+input `cantor.yaml`, with the labels a German QWERTZ host types. Redraw after each
+keymap change:
+
+```shell
+cd keymap_img
+cargo run
+uvx --from keymap-drawer keymap -c keymap_drawer.config.yaml draw cantor.yaml > cantor.svg
+```
+
+`cargo test` in `keymap_img/` checks that the whole keymap can be read.
 
 ## Build
 

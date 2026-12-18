@@ -27,6 +27,15 @@ cargo size --release --bin central -- -A   # code + rodata must fit in 256K
 
 There are no host tests (`test = false` on both bins).
 
+## Keymap image
+
+- After changing `src/keymap.rs`, redraw `keymap_img/cantor.svg` (commands in
+  `README.md`, section "Keymap image") and commit `cantor.yaml` and `cantor.svg` with it.
+- `keymap_img/` is a separate host crate (std only, no dependencies); run cargo from
+  inside it so its `.cargo/config.toml` overrides the firmware target. It reads
+  `keymap.rs` as text: new key macros or constants there may need support in
+  `keymap_img/src/main.rs` (and `MACRO_LABELS` for new macros).
+
 ## Flashing
 
 - Ask the user before flashing; they must put the board in DFU mode first.

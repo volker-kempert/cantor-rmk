@@ -1,0 +1,5 @@
+# This tool runs on the build machine, not on the keyboard: override the
+# firmware's thumbv7em target from the repository's .cargo/config.toml.
+[build]
+target = "host-tuple"
+target-dir = "../target/keymap_img"
