@@ -1,7 +1,9 @@
 # CLAUDE.md
 
-RMK firmware (embedded Rust, `no_std`) for the Cantor split keyboard. See `README.md`
-for the layout, layers and the full build/flash steps.
+RMK firmware (embedded Rust, `no_std`) for the Cantor split keyboard. The full
+documentation is the MkDocs site in `docs/` (published to GitHub Pages by
+`.github/workflows/docs.yml`); `README.md` is a short summary that links to it.
+Keep both in step when behavior, build or flash steps change.
 
 ## Hardware
 
@@ -30,7 +32,8 @@ There are no host tests (`test = false` on both bins).
 ## Keymap image
 
 - After changing `src/keymap.rs`, redraw `keymap_img/cantor.svg` (commands in
-  `README.md`, section "Keymap image") and commit `cantor.yaml` and `cantor.svg` with it.
+  `docs/internals.md`, section "Keymap image") and commit `cantor.yaml` and
+  `cantor.svg` with it. CI fails if `cantor.yaml` is stale.
 - `keymap_img/` is a separate host crate (std only, no dependencies); run cargo from
   inside it so its `.cargo/config.toml` overrides the firmware target. It reads
   `keymap.rs` as text: new key macros or constants there may need support in
@@ -40,5 +43,6 @@ There are no host tests (`test = false` on both bins).
 
 - Ask the user before flashing; they must put the board in DFU mode first.
 - Flash the split files (`<half>-vt.bin` and `<half>-app.bin`), never the full `.bin`:
-  its zero-filled gap would wipe the storage sectors. Steps are in `README.md`.
+  its zero-filled gap would wipe the storage sectors. Steps are in
+  `docs/build-and-flash.md`.
 - `.bin` files are gitignored build outputs; rebuild them, don't trust old ones.

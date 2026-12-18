@@ -1,0 +1,6 @@
+/* The keymap SVG has dark text and no background: keep it readable in dark mode. */
+img.keymap {
+  background: #fff;
+  border-radius: 0.4rem;
+  padding: 0.5rem;
+}

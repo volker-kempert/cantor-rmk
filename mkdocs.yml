@@ -1,0 +1,42 @@
+site_name: Cantor RMK firmware
+site_description: RMK firmware for the Cantor split keyboard, German QWERTZ with a Mac mode
+site_url: https://volker-kempert.github.io/cantor-rmk/
+repo_url: https://github.com/volker-kempert/cantor-rmk
+repo_name: volker-kempert/cantor-rmk
+edit_uri: edit/main/docs/
+
+nav:
+  - Home: index.md
+  - Keymap: keymap.md
+  - Build and flash: build-and-flash.md
+  - Firmware internals: internals.md
+
+theme:
+  name: material
+  features:
+    - content.code.copy
+    - navigation.sections
+    - toc.integrate
+  palette:
+    - media: "(prefers-color-scheme: light)"
+      scheme: default
+      toggle:
+        icon: material/brightness-7
+        name: Dark mode
+    - media: "(prefers-color-scheme: dark)"
+      scheme: slate
+      toggle:
+        icon: material/brightness-4
+        name: Light mode
+
+markdown_extensions:
+  - admonition
+  - attr_list
+  - tables
+  - toc:
+      permalink: true
+  - pymdownx.highlight
+  - pymdownx.superfences
+
+extra_css:
+  - assets/extra.css

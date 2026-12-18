@@ -1,0 +1,55 @@
+name: docs
+
+# Checks the keymap image, redraws it and publishes the documentation site.
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+  pages: write
+  id-token: write
+
+concurrency:
+  group: pages
+  cancel-in-progress: true
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+      - uses: astral-sh/setup-uv@v10
+
+      - name: Check that keymap_img/cantor.yaml matches src/keymap.rs
+        working-directory: keymap_img
+        run: |
+          cargo test
+          cargo run
+          git diff --exit-code cantor.yaml || {
+            echo "::error::cantor.yaml is stale: run 'cargo run' in keymap_img/ and commit it"
+            exit 1
+          }
+
+      - name: Draw keymap image
+        working-directory: keymap_img
+        run: uvx --from keymap-drawer==0.23.0 keymap -c keymap_drawer.config.yaml draw cantor.yaml > cantor.svg
+
+      - name: Build site
+        run: uvx --with mkdocs-material==9.8.3 mkdocs build --strict
+
+      - uses: actions/configure-pages@v6
+      - uses: actions/upload-pages-artifact@v5
+        with:
+          path: site
+
+  deploy:
+    needs: build
+    runs-on: ubuntu-latest
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+    steps:
+      - id: deployment
+        uses: actions/deploy-pages@v5
