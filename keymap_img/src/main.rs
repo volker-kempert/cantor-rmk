@@ -1,5 +1,9 @@
-//! Converts the RMK keymap in `src/keymap.rs` to `keymap_img/cantor.yaml` for
-//! keymap-drawer (<https://github.com/caksoylar/keymap-drawer>), which draws the SVG.
+//! Draws the Cantor keymap from the RMK keymap in `src/keymap.rs` with keymap-drawer
+//! (<https://github.com/caksoylar/keymap-drawer>).
+//!
+//! `cargo run` writes the keymap-drawer input files: `cantor.yaml` (all layers) and
+//! the A4 print pages `cantor-pc.yaml` and `cantor-mac.yaml`. `cargo run -- draw`
+//! also runs keymap-drawer (through `uvx`) and sizes the print pages to A4.
 //!
 //! The keymap is read as text, so only the macros and constants used in
 //! `keymap.rs` are known. Key codes there are US HID positions; the labels show
@@ -10,11 +14,22 @@ use std::{fs, process};
 
 const ROWS: usize = 4;
 const COLS: usize = 12;
+/// Columns drawn in rows 0-2: the outer pinky columns 0 and 11 are not used.
+const DRAWN_COLS: std::ops::Range<usize> = 1..11;
 /// Row 3 holds only the six thumb keys; its other grid positions don't exist.
 const THUMB_COLS: std::ops::Range<usize> = 3..9;
 /// Labels of the keyboard macros, in the order of `macro_sequences()`.
 const MACRO_LABELS: &[&str] = &["~"];
+/// Physical layout matching `DRAWN_COLS`: the QMK Cantor without the outer columns.
+const LAYOUT_FILE: &str = "cantor_5col.json";
+const KEYMAP_DRAWER: &str = "keymap-drawer==0.23.0";
 
+/// Output files: name, layers of which OS (`None`: all), and whether it is an A4 page.
+const PAGES: &[(&str, Option<Os>, bool)] = &[
+    ("cantor", None, false),
+    ("cantor-pc", Some(Os::Pc), true),
+    ("cantor-mac", Some(Os::Mac), true),
+];
 #[derive(Clone, Copy, Debug, Default, PartialEq)]
 struct Mods {
     ctrl: bool,
@@ -67,57 +82,132 @@ enum Binding {
 struct Layer {
     /// From the layer's comment, e.g. "symbols (Mac)".
     name: String,
-    os: Os,
+    /// `None` for a layer shared by PC and Mac.
+    os: Option<Os>,
     keys: Vec<Vec<Binding>>,
 }
 
 type Result<T> = std::result::Result<T, String>;
 
 fn main() {
-    let dir = env!("CARGO_MANIFEST_DIR");
-    let run = || -> Result<()> {
-        let src =
-            fs::read_to_string(format!("{dir}/../src/keymap.rs")).map_err(|e| e.to_string())?;
-        fs::write(format!("{dir}/cantor.yaml"), to_yaml(&src)?).map_err(|e| e.to_string())
+    let draw = match std::env::args().nth(1).as_deref() {
+        None => false,
+        Some("draw") => true,
+        Some(other) => {
+            eprintln!("keymap-img: unknown argument {other}; usage: cargo run [-- draw]");
+            process::exit(2);
+        }
     };
-    if let Err(e) = run() {
+    if let Err(e) = run(draw) {
         eprintln!("keymap-img: {e}");
         process::exit(1);
     }
-    println!("wrote keymap_img/cantor.yaml");
 }
 
-fn to_yaml(src: &str) -> Result<String> {
-    let layers = parse_layers(src)?;
-    let held = held_positions(&layers);
-    let mut out = String::from(
+fn run(draw: bool) -> Result<()> {
+    let dir = env!("CARGO_MANIFEST_DIR");
+    let src = fs::read_to_string(format!("{dir}/../src/keymap.rs")).map_err(|e| e.to_string())?;
+    let layers = parse_layers(&src)?;
+    for &(name, os, a4) in PAGES {
+        let yaml = format!("{dir}/{name}.yaml");
+        fs::write(&yaml, to_yaml(&layers, os, a4)?).map_err(|e| e.to_string())?;
+        println!("wrote keymap_img/{name}.yaml");
+        if !draw {
+            continue;
+        }
+        let out = process::Command::new("uvx")
+            .current_dir(dir)
+            .args([
+                "--from",
+                KEYMAP_DRAWER,
+                "keymap",
+                "-c",
+                "keymap_drawer.config.yaml",
+            ])
+            .args(["draw", &yaml])
+            .stderr(process::Stdio::inherit())
+            .output()
+            .map_err(|e| format!("can't run uvx (is uv installed?): {e}"))?;
+        if !out.status.success() {
+            return Err(format!("keymap-drawer failed for {name}.yaml"));
+        }
+        let svg = String::from_utf8(out.stdout).map_err(|e| e.to_string())?;
+        let svg = if a4 { fit_a4(&svg)? } else { svg };
+        fs::write(format!("{dir}/{name}.svg"), svg).map_err(|e| e.to_string())?;
+        println!("wrote keymap_img/{name}.svg");
+    }
+    Ok(())
+}
+
+/// keymap-drawer input for the layers of `page_os` (all layers if `None`). Shared
+/// layers come last on a PC or Mac page and get that OS's labels.
+fn to_yaml(layers: &[Layer], page_os: Option<Os>, a4: bool) -> Result<String> {
+    let held = held_positions(layers);
+    let mut order: Vec<usize> = (0..layers.len())
+        .filter(|&i| page_os.is_none() || layers[i].os.is_none() || layers[i].os == page_os)
+        .collect();
+    if page_os.is_some() {
+        order.sort_by_key(|&i| layers[i].os.is_none());
+    }
+    let mut out = format!(
         "# Generated from src/keymap.rs by keymap_img (cargo run); do not edit.\n\
-         layout:\n  qmk_keyboard: cantor\nlayers:\n",
+         layout:\n  qmk_info_json: {LAYOUT_FILE}\n"
     );
-    for (i, layer) in layers.iter().enumerate() {
+    if a4 {
+        out += "draw_config:\n  n_columns: 1\n";
+    }
+    out += "layers:\n";
+    for i in order {
+        let layer = &layers[i];
+        let os = layer.os.or(page_os).unwrap_or(Os::Pc);
         out += &format!("  {}:\n", quote(&format!("{i} {}", layer.name)));
-        let base = layers.iter().position(|l| l.os == layer.os).unwrap_or(0);
+        let base = layers.iter().position(|l| l.os == Some(os)).unwrap_or(0);
         for r in 0..ROWS {
-            let cols: Vec<usize> = if r == ROWS - 1 {
-                THUMB_COLS.collect()
+            let cols = if r == ROWS - 1 {
+                THUMB_COLS
             } else {
-                (0..COLS).collect()
+                DRAWN_COLS
             };
             let mut cells = Vec::new();
             for c in cols {
                 let falls_to_no = layers[base].keys[r][c] == Binding::Single(Act::No);
-                cells.push(cell(
-                    &layer.keys[r][c],
-                    layer.os,
-                    &layers,
-                    held[i].contains(&(r, c)),
-                    falls_to_no,
-                )?);
+                let held = held[i].contains(&(r, c));
+                cells.push(cell(&layer.keys[r][c], os, layers, held, falls_to_no)?);
             }
             out += &format!("  - [{}]\n", cells.join(", "));
         }
     }
     Ok(out)
+}
+
+/// Sets the SVG page size to A4 portrait and centers the drawing on it with a margin,
+/// so that printing from a browser fills one page.
+fn fit_a4(svg: &str) -> Result<String> {
+    let end = svg.find('>').ok_or("not an SVG")?;
+    let (tag, rest) = svg.split_at(end);
+    let attr = |name: &str| -> Result<f64> {
+        let start = tag
+            .find(&format!(" {name}=\""))
+            .ok_or(format!("SVG has no {name}"))?;
+        let value = &tag[start + name.len() + 3..];
+        value[..value.find('"').unwrap_or(0)]
+            .parse()
+            .map_err(|_| format!("SVG {name} is not a number"))
+    };
+    let (w, h) = (attr("width")?, attr("height")?);
+    let margin = 0.04 * w.max(h);
+    let (mut vw, mut vh) = (w + 2.0 * margin, h + 2.0 * margin);
+    let a4 = 297.0 / 210.0;
+    if vh / vw < a4 {
+        vh = vw * a4;
+    } else {
+        vw = vh / a4;
+    }
+    let (x, y) = ((w - vw) / 2.0, (h - vh) / 2.0);
+    let rest_of_tag = &tag[tag.find(" class=").ok_or("SVG has no class")?..];
+    Ok(format!(
+        "<svg width=\"210mm\" height=\"297mm\" viewBox=\"{x:.1} {y:.1} {vw:.1} {vh:.1}\"{rest_of_tag}{rest}"
+    ))
 }
 
 /// One key as a keymap-drawer YAML flow value.
@@ -153,8 +243,8 @@ fn act_label(a: &Act, os: Os, layers: &[Layer]) -> Result<String> {
         Act::Mods(m) => mod_label(*m, os),
         Act::Layer(n) => short_name(&layer(layers, *n)?.name),
         Act::DefaultLayer(n) => match layer(layers, *n)?.os {
-            Os::Pc => "→PC".into(),
-            Os::Mac => "→Mac".into(),
+            Some(Os::Mac) => "→Mac".into(),
+            _ => "→PC".into(),
         },
         Act::Macro(i) => MACRO_LABELS
             .get(*i)
@@ -401,9 +491,11 @@ fn parse_layers(src: &str) -> Result<Vec<Layer>> {
                 return Err(format!("layer {} is not {ROWS} x {COLS}", layers.len()));
             }
             let os = if name.contains("(Mac)") {
-                Os::Mac
+                Some(Os::Mac)
+            } else if name.contains("(PC)") {
+                Some(Os::Pc)
             } else {
-                Os::Pc
+                None
             };
             layers.push(Layer { name, os, keys });
         } else if let Some(r) = rows.as_mut().filter(|_| line.starts_with('[')) {
@@ -651,10 +743,41 @@ mod tests {
     fn whole_keymap() {
         let layers = parse_layers(KEYMAP).unwrap();
         assert_eq!(layers.len(), 8);
-        assert_eq!(layers.iter().filter(|l| l.os == Os::Mac).count(), 4);
+        assert_eq!(layers.iter().filter(|l| l.os == Some(Os::Mac)).count(), 4);
+        assert!(layers[3].os.is_none());
         let held = held_positions(&layers);
         assert_eq!(held[3], BTreeSet::from([(3, 5), (3, 6)]));
         assert_eq!(held[7], BTreeSet::from([(2, 1), (2, 10), (3, 5)]));
-        to_yaml(KEYMAP).unwrap();
+        for &(_, os, a4) in PAGES {
+            let yaml = to_yaml(&layers, os, a4).unwrap();
+            // Rows 0-2 have 5 keys per half: the outer pinky columns are left out.
+            let row = yaml.lines().find(|l| l.starts_with("  - [")).unwrap();
+            assert_eq!(split_args(&row[5..row.len() - 1]).len(), 10);
+        }
+    }
+
+    #[test]
+    fn print_pages() {
+        let layers = parse_layers(KEYMAP).unwrap();
+        let names = |os| -> Vec<String> {
+            let yaml = to_yaml(&layers, Some(os), true).unwrap();
+            let headers = yaml.lines().filter(|l| l.starts_with("  '"));
+            headers.map(|l| l[3..4].to_string()).collect()
+        };
+        assert_eq!(names(Os::Pc), ["0", "1", "2", "3"]);
+        assert_eq!(names(Os::Mac), ["4", "5", "6", "7", "3"]);
+        // The shared Fn layer gets Mac labels on the Mac page.
+        let mac = to_yaml(&layers, Some(Os::Mac), true).unwrap();
+        let fn_layer = &mac[mac.find("'3 ").unwrap()..];
+        assert!(fn_layer.contains("'⌃'") && !fn_layer.contains("'Ctrl'"));
+    }
+
+    #[test]
+    fn a4_page() {
+        let svg =
+            r#"<svg width="800" height="400" viewBox="0 0 800 400" class="keymap" x="1">body"#;
+        let a4 = fit_a4(svg).unwrap();
+        assert!(a4.starts_with(r#"<svg width="210mm" height="297mm" viewBox="-32.0 "#));
+        assert!(a4.ends_with(r#" class="keymap" x="1">body"#));
     }
 }

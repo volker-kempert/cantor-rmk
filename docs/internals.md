@@ -26,28 +26,36 @@ When you change this, keep `memory.x` and `STORAGE_*` in sync.
 
 ## Keymap image
 
-The keymap image is drawn by [keymap-drawer](https://github.com/caksoylar/keymap-drawer),
+The keymap images are drawn by [keymap-drawer](https://github.com/caksoylar/keymap-drawer),
 which can't read RMK's Rust keymap. A small Rust tool in `keymap_img/` (standard
 library only, runs on the build machine) reads `src/keymap.rs` and writes the
-keymap-drawer input `keymap_img/cantor.yaml`. It turns the US key codes into the
-characters a German QWERTZ host types, for PC and for Mac.
+keymap-drawer input files. It turns the US key codes into the characters a German
+QWERTZ host types, for PC and for Mac.
 
-Redraw after each keymap change, and commit `cantor.yaml` and `cantor.svg`:
+| File | Content |
+|---|---|
+| `cantor.yaml` / `.svg` | All layers, two columns (README and this site) |
+| `cantor-pc.yaml` / `.svg` | PC layers 0–3, one A4 page |
+| `cantor-mac.yaml` / `.svg` | Mac layers 4–7 and the shared Fn layer 3 with Mac labels, one A4 page |
+| `cantor_5col.json` | Physical layout: the QMK Cantor without the unused outer pinky columns |
+
+Redraw after each keymap change, and commit the `.yaml` and `.svg` files:
 
 ```shell
 cd keymap_img
-cargo run
-uvx --from keymap-drawer keymap -c keymap_drawer.config.yaml draw cantor.yaml > cantor.svg
+cargo run -- draw
 ```
 
+- `cargo run` alone only writes the `.yaml` files. `-- draw` also runs keymap-drawer
+  (through `uvx`, version pinned in the tool) and sets the print pages to A4 size.
 - Run cargo from inside `keymap_img/`: its `.cargo/config.toml` builds for the host
   instead of the keyboard.
 - `cargo test` there checks that the whole keymap can be read.
 - The tool reads `keymap.rs` as text. A new kind of key macro or constant there may need
   support in `keymap_img/src/main.rs`; labels of keyboard macros are in `MACRO_LABELS`.
 
-On every push to `main`, the documentation workflow checks that `cantor.yaml` matches
-`src/keymap.rs`, redraws the image and publishes this site.
+On every push to `main`, the documentation workflow checks that the `.yaml` files
+match `src/keymap.rs`, redraws the images and publishes this site.
 
 ## This site
 

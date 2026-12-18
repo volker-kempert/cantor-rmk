@@ -22,19 +22,19 @@ jobs:
       - uses: actions/checkout@v7
       - uses: astral-sh/setup-uv@v10.4.2  # publishes no major-version tag
 
-      - name: Check that keymap_img/cantor.yaml matches src/keymap.rs
+      - name: Check that the keymap_img/*.yaml files match src/keymap.rs
         working-directory: keymap_img
         run: |
           cargo test
           cargo run
-          git diff --exit-code cantor.yaml || {
-            echo "::error::cantor.yaml is stale: run 'cargo run' in keymap_img/ and commit it"
+          git diff --exit-code -- '*.yaml' || {
+            echo "::error::keymap_img/*.yaml are stale: run 'cargo run -- draw' in keymap_img/ and commit"
             exit 1
           }
 
-      - name: Draw keymap image
+      - name: Draw keymap images
         working-directory: keymap_img
-        run: uvx --from keymap-drawer==0.23.0 keymap -c keymap_drawer.config.yaml draw cantor.yaml > cantor.svg
+        run: cargo run -- draw
 
       - name: Build site
         run: uvx --with mkdocs-material==9.8.3 mkdocs build --strict

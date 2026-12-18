@@ -1,0 +1,31 @@
+# Generated from src/keymap.rs by keymap_img (cargo run); do not edit.
+layout:
+  qmk_info_json: cantor_5col.json
+draw_config:
+  n_columns: 1
+layers:
+  '4 QWERTZ base (Mac)':
+  - ['Q', 'W', 'E', 'R', 'T', 'Z', 'U', 'I', 'O', 'P']
+  - [{t: 'A', h: '⇧'}, 'S', 'D', 'F', 'G', 'H', 'J', 'K', 'L', {t: 'Ö', h: '⇧'}]
+  - [{t: 'Y', h: '⌘'}, 'X', 'C', 'V', 'B', 'N', 'M', ',', '.', {t: '-', h: '⌘'}]
+  - [{t: 'Esc', h: '⌃'}, {t: '⏎', h: '⌥'}, 'Nav', 'Sym', {t: '␣', h: '⌥'}, {t: '↹', h: '⌃'}]
+  '5 symbols (Mac)':
+  - ['€', '°', '[', ']', '^', '!', '<', '>', '=', '&']
+  - [{t: '\', h: '⇧'}, '/', '{', '}', '*', '?', '(', ')', '-', {t: '@', h: '⇧'}]
+  - [{t: '#', h: '⌘'}, '$', '|', '~', '`', '+', '%', '"', '''', {t: ';', h: '⌘'}]
+  - [{t: '▽', type: trans}, {t: '▽', type: trans}, 'Fun', {type: held}, {t: '▽', type: trans}, {t: '▽', type: trans}]
+  '6 navigation and numbers (Mac)':
+  - ['PgUp', '⌦', '↑', '⌫', 'PgDn', '⌘', '7', '8', '9', 'ß']
+  - [{t: '⌘←', h: '⇧'}, '←', '↓', '→', '⌘→', '0', '4', '5', '6', {t: 'Ü', h: '⇧'}]
+  - ['Window', '⌘', '→PC', '⏎', '⇪', '+', '1', '2', '3', {t: 'Ä', h: 'Window'}]
+  - [{t: '▽', type: trans}, {t: '▽', type: trans}, {type: held}, 'Fun', {t: '▽', type: trans}, {t: '▽', type: trans}]
+  '7 window tiling (Mac)':
+  - [{t: '▽', type: trans}, {t: '▽', type: trans}, '⌃⌥⌘↑', {t: '▽', type: trans}, {t: '▽', type: trans}, {t: '▽', type: trans}, {t: '▽', type: trans}, {t: '▽', type: trans}, {t: '▽', type: trans}, {t: '▽', type: trans}]
+  - [{t: '▽', type: trans}, '⌃⌥⌘←', '⌃⌥⌘↓', '⌃⌥⌘→', {t: '▽', type: trans}, {t: '▽', type: trans}, {t: '▽', type: trans}, {t: '▽', type: trans}, {t: '▽', type: trans}, {t: '▽', type: trans}]
+  - [{type: held}, {t: '▽', type: trans}, {t: '▽', type: trans}, {t: '▽', type: trans}, {t: '▽', type: trans}, {t: '▽', type: trans}, {t: '▽', type: trans}, {t: '▽', type: trans}, {t: '▽', type: trans}, {type: held}]
+  - [{t: '▽', type: trans}, {t: '▽', type: trans}, {type: held}, {t: '▽', type: trans}, {t: '▽', type: trans}, {t: '▽', type: trans}]
+  '3 function and media (shared by PC and Mac)':
+  - ['', {t: '⏯', h: '⏭'}, 'Vol+', '', '', 'PrtSc', 'F7', 'F8', 'F9', 'F10']
+  - ['', '⌃', 'Mute', '⌥', '', 'ScrLk', 'F4', 'F5', 'F6', 'F11']
+  - ['A', '', 'Vol-', '', '', 'Pause', 'F1', 'F2', 'F3', 'F12']
+  - [{t: '▽', type: trans}, '', {type: held}, {type: held}, '', {t: '▽', type: trans}]

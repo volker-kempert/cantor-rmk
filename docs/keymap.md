@@ -9,7 +9,17 @@ keyboard layout types. How to read it:
 - Small text at the bottom of a key: what the key does when **held**.
 - `▽`: transparent, the key does what it does on the layer below.
 - Red key: the key you hold to reach this layer.
-- Empty key: does nothing. The outer pinky column is not used.
+- Empty key: does nothing. The unused outer pinky columns are not drawn.
+
+## Print
+
+One A4 page per mode, without the unused outer pinky columns:
+
+- [PC layers](assets/cantor-pc.svg) (layers 0–3)
+- [Mac layers](assets/cantor-mac.svg) (layers 4–7, and the Fn layer with Mac labels)
+
+Open the page and print it from the browser. The page size is already A4 portrait;
+choose "fit to page" if your browser offers it.
 
 ## Layers
 

@@ -31,9 +31,9 @@ There are no host tests (`test = false` on both bins).
 
 ## Keymap image
 
-- After changing `src/keymap.rs`, redraw `keymap_img/cantor.svg` (commands in
-  `docs/internals.md`, section "Keymap image") and commit `cantor.yaml` and
-  `cantor.svg` with it. CI fails if `cantor.yaml` is stale.
+- After changing `src/keymap.rs`, run `cargo run -- draw` in `keymap_img/` and commit
+  the `.yaml` and `.svg` files there (all layers, plus the A4 print pages for PC and Mac).
+  CI fails if the `.yaml` files are stale. Details in `docs/internals.md`.
 - `keymap_img/` is a separate host crate (std only, no dependencies); run cargo from
   inside it so its `.cargo/config.toml` overrides the firmware target. It reads
   `keymap.rs` as text: new key macros or constants there may need support in

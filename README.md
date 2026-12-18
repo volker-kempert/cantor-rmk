@@ -11,6 +11,9 @@ The left half is the USB side (`central`), the right half the `peripheral`.
 
 ![Cantor keymap](keymap_img/cantor.svg)
 
+Printable A4 pages: [PC layers](https://volker-kempert.github.io/cantor-rmk/assets/cantor-pc.svg),
+[Mac layers](https://volker-kempert.github.io/cantor-rmk/assets/cantor-mac.svg).
+
 ## Quick start
 
 Build (needs `rustup target add thumbv7em-none-eabihf`, `rustup component add
