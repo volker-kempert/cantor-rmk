@@ -20,7 +20,7 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v7
-      - uses: astral-sh/setup-uv@v10
+      - uses: astral-sh/setup-uv@v10.4.2  # publishes no major-version tag
 
       - name: Check that keymap_img/cantor.yaml matches src/keymap.rs
         working-directory: keymap_img
